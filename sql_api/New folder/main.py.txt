@@ -1,0 +1,27 @@
+from fastapi import FastAPI, Query
+import pyodbc
+import pandas as pd
+
+app = FastAPI()
+
+# SQL Server connection details
+SERVER = "Local"
+DATABASE = "NSS DATA"
+USERNAME = "dssri2006@gmail.com"
+PASSWORD = "1234567890Abcde@2"
+DRIVER = "{ODBC Driver 18 for SQL Server}"
+
+def get_connection():
+    return pyodbc.connect(
+        f"DRIVER={DRIVER};SERVER={SERVER};DATABASE={DATABASE};UID={USERNAME};PWD={PASSWORD}"
+    )
+
+@app.get("/query")
+def run_query(sql: str = Query(..., description="Your SQL query")):
+    try:
+        conn = get_connection()
+        df = pd.read_sql_query(sql, conn)
+        conn.close()
+        return df.to_dict(orient="records")
+    except Exception as e:
+        return {"error": str(e)}
